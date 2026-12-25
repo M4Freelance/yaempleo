@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>عروض yaempleo.com</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--wall:#ffc42e;--red:#c9202b;--ink:#24110d;--line:#e4d9d4}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.6 Cairo,Tahoma,Arial,sans-serif}
+header{background:var(--wall);padding:20px max(5vw,16px)}
+header>div,main{max-width:1000px;margin:auto}
+header>div{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:clamp(24px,4vw,34px);line-height:1.3;font-weight:900}
+main{padding:28px max(5vw,16px) 64px;max-width:calc(1000px + 10vw)}
+button,.reply{font:700 16px Cairo,Tahoma,sans-serif;min-height:44px;padding:0 20px;border:0;border-radius:8px;background:var(--ink);color:#fff;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+button.quiet{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input,select{font:16px Cairo,Tahoma,sans-serif;min-height:44px;border:2px solid #8a7770;border-radius:8px;padding:4px 12px;color:var(--ink);background:#fff}
+form{max-width:380px;display:grid;gap:14px}
+form input{width:100%;display:block;margin-top:6px}
+label{font-weight:700}
+.sum{display:flex;flex-wrap:wrap;gap:10px 48px;margin:0 0 24px}
+.sum dt{font-size:15px}.sum dd{margin:0;font-size:32px;line-height:1.2;font-weight:900}
+.offer{border-top:2px solid var(--line);padding:20px 0;display:grid;grid-template-columns:170px minmax(0,1fr) auto;gap:8px 24px;align-items:start}
+.usd{font-size:28px;line-height:1.25;font-weight:900;direction:ltr;text-align:right}
+.offer.new .usd{color:var(--red)}
+.offer.closed{opacity:.62}
+.who,.msg{text-align:right}
+.who{font-weight:700;font-size:18px}
+.mail{direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere}
+.msg{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.date{font-size:14px}
+.do{display:flex;flex-wrap:wrap;gap:10px}
+#note{min-height:1.6em;margin:0 0 12px;font-weight:600}
+@media(max-width:720px){.offer{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header><div><h1>عروض yaempleo.com</h1><div class="do" id="tools" hidden>
+  <button type="button" id="refresh">تحديث</button><button type="button" class="quiet" id="out">خروج</button></div></div></header>
+<main>
+  <p id="note" role="status"></p>
+  <form id="login"><label for="key">كلمة السر<input id="key" type="password" autocomplete="current-password" dir="ltr" required></label><button type="submit">دخول</button></form>
+  <section id="panel" hidden>
+    <dl class="sum"><div><dt>عروض جديدة</dt><dd id="fresh"></dd></div><div><dt>كل العروض</dt><dd id="all"></dd></div><div><dt>أعلى عرض</dt><dd id="top" dir="ltr"></dd></div></dl>
+    <div id="list"></div>
+  </section>
+</main>
+<script src="../config.js"></script>
+<script>
+{
+  const $=id=>document.getElementById(id), URL_=window.OFFERS_URL, S={new:'جديد',talking:'بنتفاوض',closed:'مقفول'};
+  let key=sessionStorage.getItem('k')||'', offers=[];
+  const note=t=>$('note').textContent=t, usd=n=>'$'+n.toLocaleString('en-US');
+  const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+  const api=async b=>{const r=await fetch(URL_,{method:'POST',body:JSON.stringify({...b,key})});if(!r.ok)throw 0;return r.json()};
+  const show=on=>{$('login').hidden=on;$('panel').hidden=!on;$('tools').hidden=!on};
+  const logout=()=>{key='';offers=[];sessionStorage.removeItem('k');$('list').replaceChildren();show(false)};
+  const draw=()=>{
+    $('fresh').textContent=offers.filter(o=>o.status==='new').length;$('all').textContent=offers.length;
+    $('top').textContent=offers.length?usd(Math.max(...offers.map(o=>o.usd))):'-';
+    $('list').replaceChildren(...offers.map(o=>{
+      const row=el('article','offer '+(S[o.status]?o.status:'')), a=el('div'), b=el('div'), c=el('div','do');
+      const d=new Date(o.date);
+      a.append(el('div','usd',usd(o.usd)),el('div','date',isNaN(d)?o.date:d.toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'})));
+      const who=el('div','who',o.name);who.dir='auto';
+      b.append(who,el('span','mail',o.email));
+      if(o.message){const m=el('p','msg',o.message);m.dir='auto';b.append(m)}
+      const re=el('a','reply','رد');re.href='mailto:'+encodeURIComponent(o.email)+'?subject='+encodeURIComponent('yaempleo.com');
+      const s=el('select');s.setAttribute('aria-label','حالة عرض '+o.name);
+      for(const k in S){const op=el('option','',S[k]);op.value=k;s.append(op)} s.value=o.status;
+      s.onchange=async()=>{const was=o.status;s.disabled=true;note('');
+        try{const r=await api({action:'status',id:o.id,status:s.value});if(!r.ok)throw 0;o.status=s.value}catch{o.status=was;note('التغيير ما اتحفظش. جرب تاني.')}
+        draw()};
+      c.append(re,s);row.append(a,b,c);return row}));
+    if(!offers.length)$('list').append(el('p','','لسه مفيش عروض. أول ما حد يملا النموذج هيظهر هنا.'));
+  };
+  const load=async()=>{note('بحمّل العروض…');$('refresh').disabled=true;
+    try{const r=await api({action:'list'});
+      if(r.error==='auth'){logout();note('كلمة السر غلط.');return}
+      if(!r.ok)throw 0;
+      offers=r.offers;sessionStorage.setItem('k',key);show(true);draw();note('');
+    }catch{note('ما قدرتش أوصل للعروض. اتأكد من النت ودوس تاني.')}finally{$('refresh').disabled=false}};
+  $('login').onsubmit=e=>{e.preventDefault();key=$('key').value.trim();$('key').value='';load()};
+  $('refresh').onclick=load;$('out').onclick=()=>{logout();note('')};
+  if(!URL_){$('login').hidden=true;note('اللوحة لسه مش متوصلة بـGoogle Sheet.')}else if(key)load();
+}
+</script>
+</body>
+</html>

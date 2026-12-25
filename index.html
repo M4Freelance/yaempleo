@@ -74,6 +74,8 @@ textarea{min-height:104px;resize:vertical}
 .row{display:flex;flex-wrap:wrap;gap:12px}
 .ghost{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 .ghost:hover{background:#fff3d1}
+.trap{position:absolute;left:-9999px;width:1px;height:1px;padding:0;min-height:0}
+.btn:disabled{opacity:.6;cursor:default}
 #status{min-height:1.5em;font-size:16px}
 footer{background:var(--ink);color:#f5e6df;padding:28px max(5vw,16px);font-size:15px}
 @media(max-width:760px){
@@ -134,15 +136,17 @@ footer{background:var(--ink);color:#f5e6df;padding:28px max(5vw,16px);font-size:
 <section class="band" id="oferta"><div class="in offer">
   <div>
     <h2><span class="es">Haz tu oferta</span><span class="en">Make your offer</span></h2>
-    <p class="lead"><span class="es">El formulario prepara un correo con tus datos para que lo envíes. También puedes escribir directamente a:</span><span class="en">The form prepares an email with your details for you to send. You can also write directly to:</span></p>
+    <p class="lead" id="lead">El formulario prepara un correo con tus datos para que lo envíes. También puedes escribir directamente a:</p>
     <a class="mail" id="mail" href="mailto:royal4domains@gmail.com">royal4domains@gmail.com</a>
   </div>
   <form id="form">
     <label for="n"><span class="es">Nombre</span><span class="en">Name</span><input id="n" autocomplete="name" required maxlength="80"></label>
     <label for="a"><span class="es">Oferta (USD)</span><span class="en">Offer (USD)</span><input id="a" type="number" inputmode="numeric" min="1" step="1" required></label>
+    <label class="full" for="c"><span class="es">Tu correo</span><span class="en">Your email</span><input id="c" type="email" autocomplete="email" required maxlength="120"></label>
+    <input class="trap" id="w" tabindex="-1" autocomplete="off" aria-hidden="true">
     <label class="full" for="m"><span class="es">Mensaje (opcional)</span><span class="en">Message (optional)</span><textarea id="m" maxlength="1000"></textarea></label>
     <div class="row full">
-      <button class="btn" type="submit"><span class="es">Preparar correo</span><span class="en">Prepare email</span></button>
+      <button class="btn" type="submit" id="send">Preparar correo</button>
       <button class="btn ghost" type="button" id="copy"><span class="es">Copiar texto</span><span class="en">Copy text</span></button>
     </div>
     <p id="status" class="full" role="status"></p>
@@ -152,25 +156,36 @@ footer{background:var(--ink);color:#f5e6df;padding:28px max(5vw,16px);font-size:
 
 <footer><div class="in"><span class="es">Se vende únicamente el nombre de dominio. Esta página no es un portal de empleo ni está afiliada a ninguna empresa.</span><span class="en">Only the domain name is for sale. This page is not a job board and is not affiliated with any company.</span></div></footer>
 
+<script src="config.js"></script>
 <script>
 {
-  // Cambia aquí el correo de contacto / Change the contact email here
-  const EMAIL='royal4domains@gmail.com';
+  const EMAIL='royal4domains@gmail.com', API=window.OFFERS_URL||'';
   const $=id=>document.getElementById(id), root=document.documentElement;
   const T={
-    es:{title:'yaempleo.com en venta',subj:'Oferta por yaempleo.com',n:'Nombre',a:'Oferta',m:'Mensaje',open:'Se abrirá tu aplicación de correo. Si no se abre, copia el texto y envíalo a '+EMAIL,ok:'Texto copiado. Envíalo a '+EMAIL,no:'No se pudo copiar. Escribe a '+EMAIL},
-    en:{title:'yaempleo.com for sale',subj:'Offer for yaempleo.com',n:'Name',a:'Offer',m:'Message',open:'Your email app should open. If it does not, copy the text and send it to '+EMAIL,ok:'Text copied. Send it to '+EMAIL,no:'Could not copy. Write to '+EMAIL}
+    es:{title:'yaempleo.com en venta',subj:'Oferta por yaempleo.com',n:'Nombre',c:'Correo',a:'Oferta',m:'Mensaje',
+      lead:API?'Recibimos tu oferta al instante y te respondemos por correo. Usamos tus datos solo para eso. También puedes escribir directamente a:':'El formulario prepara un correo con tus datos para que lo envíes. También puedes escribir directamente a:',
+      send:API?'Enviar oferta':'Preparar correo',wait:'Enviando…',done:'¡Gracias! Recibimos tu oferta y te responderemos por correo.',
+      fail:'No se pudo enviar. Copia el texto y envíalo a '+EMAIL,open:'Se abrirá tu aplicación de correo. Si no se abre, copia el texto y envíalo a '+EMAIL,ok:'Texto copiado. Envíalo a '+EMAIL,no:'No se pudo copiar. Escribe a '+EMAIL},
+    en:{title:'yaempleo.com for sale',subj:'Offer for yaempleo.com',n:'Name',c:'Email',a:'Offer',m:'Message',
+      lead:API?'We receive your offer right away and reply by email. We use your details only for that. You can also write directly to:':'The form prepares an email with your details for you to send. You can also write directly to:',
+      send:API?'Send offer':'Prepare email',wait:'Sending…',done:'Thank you! We received your offer and will reply by email.',
+      fail:'Could not send it. Copy the text and send it to '+EMAIL,open:'Your email app should open. If it does not, copy the text and send it to '+EMAIL,ok:'Text copied. Send it to '+EMAIL,no:'Could not copy. Write to '+EMAIL}
   };
+  const say=t=>$('status').textContent=t;
   const btns=document.querySelectorAll('[data-set]');
-  const set=l=>{root.lang=l;document.title=T[l].title;$('status').textContent='';btns.forEach(b=>b.setAttribute('aria-pressed',b.dataset.set===l))};
+  const set=l=>{root.lang=l;document.title=T[l].title;$('lead').textContent=T[l].lead;$('send').textContent=T[l].send;say('');btns.forEach(b=>b.setAttribute('aria-pressed',b.dataset.set===l))};
   btns.forEach(b=>b.onclick=()=>set(b.dataset.set));
   set((navigator.language||'es').toLowerCase().startsWith('en')?'en':'es');
-  $('mail').href='mailto:'+EMAIL;$('mail').textContent=EMAIL;
-  const text=()=>{const t=T[root.lang],m=$('m').value.trim();return `${t.n}: ${$('n').value.trim()}\n${t.a}: USD ${$('a').value}`+(m?`\n${t.m}: ${m}`:'')};
-  $('form').onsubmit=e=>{e.preventDefault();const t=T[root.lang];$('status').textContent=t.open;
-    location.href=`mailto:${EMAIL}?subject=${encodeURIComponent(t.subj)}&body=${encodeURIComponent(text().replace(/\n/g,'\r\n'))}`};
+  const v=id=>$(id).value.trim();
+  const text=()=>{const t=T[root.lang],m=v('m');return `${t.n}: ${v('n')}\n${t.c}: ${v('c')}\n${t.a}: USD ${v('a')}`+(m?`\n${t.m}: ${m}`:'')};
+  $('form').onsubmit=async e=>{e.preventDefault();const t=T[root.lang];
+    if(!API){say(t.open);location.href=`mailto:${EMAIL}?subject=${encodeURIComponent(t.subj)}&body=${encodeURIComponent(text().replace(/\n/g,'\r\n'))}`;return}
+    $('send').disabled=true;say(t.wait);
+    try{const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'offer',name:v('n'),email:v('c'),usd:Number(v('a')),message:v('m'),website:$('w').value})});
+      if(!(await r.json()).ok)throw 0;$('form').reset();say(t.done)}catch{say(t.fail)}
+    $('send').disabled=false};
   $('copy').onclick=async()=>{if(!$('form').reportValidity())return;const t=T[root.lang];
-    try{await navigator.clipboard.writeText(t.subj+'\n\n'+text());$('status').textContent=t.ok}catch{$('status').textContent=t.no}};
+    try{await navigator.clipboard.writeText(t.subj+'\n\n'+text());say(t.ok)}catch{say(t.no)}};
 }
 </script>
 </body>
